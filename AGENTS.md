@@ -1,3 +1,7 @@
+## 語言
+
+回覆使用者時使用正體中文（zh-TW）。
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
