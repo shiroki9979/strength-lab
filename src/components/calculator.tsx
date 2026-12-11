@@ -22,6 +22,26 @@ import {
   type WeightUnit,
 } from "@/lib/strength";
 
+// 次數與 RIR 欄位接受的輸入範圍
+const REPS_MIN = 1;
+const REPS_MAX = 50;
+const RIR_MIN = 0;
+const RIR_MAX = 10;
+
+type TargetMode = "single" | "range";
+
+type ToggleOption<T extends string> = { value: T; label: string };
+
+const UNIT_OPTIONS: ToggleOption<WeightUnit>[] = [
+  { value: "kg", label: "kg" },
+  { value: "lb", label: "lb" },
+];
+
+const TARGET_MODE_OPTIONS: ToggleOption<TargetMode>[] = [
+  { value: "single", label: "單一" },
+  { value: "range", label: "區間" },
+];
+
 const ROUNDING_OPTIONS = [
   { label: "不取整", step: "0" },
   { label: "1 kg", step: "1" },
@@ -67,17 +87,37 @@ function parseRange(from: string, to: string, min: number, max: number) {
   };
 }
 
-type TargetMode = "single" | "range";
+// 目標次數或目標 RIR 的「從」「到」。單一模式只看「從」，當成從＝到的區間來算。
+// 切回單一時記住「從」；再切回區間時「從」沒改過就沿用原本的「到」，改過就讓「到」等於新的「從」
+function useTargetRange(initial: string, mode: TargetMode, min: number, max: number) {
+  const [from, setFrom] = useState(initial);
+  const [to, setTo] = useState(initial);
+  const [fromWhenSingle, setFromWhenSingle] = useState(initial);
+
+  function switchMode(next: TargetMode) {
+    if (next === "single") setFromWhenSingle(from);
+    else if (from !== fromWhenSingle) setTo(from);
+  }
+
+  return {
+    from,
+    to,
+    setFrom,
+    setTo,
+    switchMode,
+    ...parseRange(from, mode === "range" ? to : from, min, max),
+  };
+}
+
+type TargetRange = ReturnType<typeof useTargetRange>;
 
 export function Calculator() {
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("8");
   const [rir, setRir] = useState("2");
-  const [targetRepsFrom, setTargetRepsFrom] = useState("8");
-  const [targetRepsTo, setTargetRepsTo] = useState("8");
-  const [targetRirFrom, setTargetRirFrom] = useState("2");
-  const [targetRirTo, setTargetRirTo] = useState("2");
   const [targetMode, setTargetMode] = useState<TargetMode>("single");
+  const targetReps = useTargetRange("8", targetMode, REPS_MIN, REPS_MAX);
+  const targetRir = useTargetRange("2", targetMode, RIR_MIN, RIR_MAX);
   const [rounding, setRounding] = useState("0");
   const [unit, setUnit] = useState<WeightUnit>("kg");
   // 上一次切換單位時的換算前後值，切回去時還原原本的輸入，來回切換不會因四捨五入而偏移
@@ -85,24 +125,10 @@ export function Calculator() {
 
   const maxWeight = unit === "kg" ? 1000 : convertWeight(1000, "kg", "lb");
   const w = parseNumber(weight, 0.1, maxWeight, false);
-  const r = parseNumber(reps, 1, 50, true);
-  const ri = parseNumber(rir, 0, 10, true);
-  // 單一目標只看「從」，當成從＝到的區間來算
-  const isRangeMode = targetMode === "range";
-  const targetRepsInput = parseRange(
-    targetRepsFrom,
-    isRangeMode ? targetRepsTo : targetRepsFrom,
-    1,
-    50,
-  );
-  const targetRirInput = parseRange(
-    targetRirFrom,
-    isRangeMode ? targetRirTo : targetRirFrom,
-    0,
-    10,
-  );
-  const tr = targetRepsInput.range;
-  const tri = targetRirInput.range;
+  const r = parseNumber(reps, REPS_MIN, REPS_MAX, true);
+  const ri = parseNumber(rir, RIR_MIN, RIR_MAX, true);
+  const tr = targetReps.range;
+  const tri = targetRir.range;
 
   function changeUnit(next: WeightUnit) {
     let converted = weight;
@@ -116,17 +142,9 @@ export function Calculator() {
     }
   }
 
-  // 切回單一時記住「從」；再切回區間時「從」沒改過就沿用原本的「到」，改過就讓「到」等於新的「從」
-  const [repsFromWhenSingle, setRepsFromWhenSingle] = useState(targetRepsFrom);
-  const [rirFromWhenSingle, setRirFromWhenSingle] = useState(targetRirFrom);
   function changeTargetMode(next: TargetMode) {
-    if (next === "range") {
-      if (targetRepsFrom !== repsFromWhenSingle) setTargetRepsTo(targetRepsFrom);
-      if (targetRirFrom !== rirFromWhenSingle) setTargetRirTo(targetRirFrom);
-    } else {
-      setRepsFromWhenSingle(targetRepsFrom);
-      setRirFromWhenSingle(targetRirFrom);
-    }
+    targetReps.switchMode(next);
+    targetRir.switchMode(next);
     setTargetMode(next);
   }
 
@@ -144,24 +162,13 @@ export function Calculator() {
           <CardTitle>這次的訓練</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-base">單位</span>
-            <ToggleGroup
-              aria-label="重量單位"
-              variant="outline"
-              size="lg"
-              spacing={0}
-              value={[unit]}
-              onValueChange={(value) => value[0] && changeUnit(value[0] as WeightUnit)}
-            >
-              <ToggleGroupItem value="kg" className="w-14">
-                kg
-              </ToggleGroupItem>
-              <ToggleGroupItem value="lb" className="w-14">
-                lb
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
+          <LabelledToggle
+            label="單位"
+            ariaLabel="重量單位"
+            value={unit}
+            options={UNIT_OPTIONS}
+            onChange={changeUnit}
+          />
           <NumberField
             label="完成重量"
             unit={unit}
@@ -176,7 +183,7 @@ export function Calculator() {
             unit="下"
             value={reps}
             onChange={setReps}
-            min={1}
+            min={REPS_MIN}
             invalid={r === null}
           />
           <NumberField
@@ -184,80 +191,18 @@ export function Calculator() {
             unit="下"
             value={rir}
             onChange={setRir}
-            min={0}
+            min={RIR_MIN}
             invalid={ri === null}
           />
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>下一組的目標</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-base">模式</span>
-            <ToggleGroup
-              aria-label="目標模式"
-              variant="outline"
-              size="lg"
-              spacing={0}
-              value={[targetMode]}
-              onValueChange={(value) => value[0] && changeTargetMode(value[0] as TargetMode)}
-            >
-              <ToggleGroupItem value="single" className="w-14">
-                單一
-              </ToggleGroupItem>
-              <ToggleGroupItem value="range" className="w-14">
-                區間
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-          {isRangeMode ? (
-            <>
-              <RangeField
-                label="目標次數"
-                from={targetRepsFrom}
-                to={targetRepsTo}
-                onFromChange={setTargetRepsFrom}
-                onToChange={setTargetRepsTo}
-                min={1}
-                fromInvalid={targetRepsInput.fromInvalid}
-                toInvalid={targetRepsInput.toInvalid}
-              />
-              <RangeField
-                label="目標 RIR"
-                from={targetRirFrom}
-                to={targetRirTo}
-                onFromChange={setTargetRirFrom}
-                onToChange={setTargetRirTo}
-                min={0}
-                fromInvalid={targetRirInput.fromInvalid}
-                toInvalid={targetRirInput.toInvalid}
-              />
-            </>
-          ) : (
-            <>
-              <NumberField
-                label="目標次數"
-                unit="下"
-                value={targetRepsFrom}
-                onChange={setTargetRepsFrom}
-                min={1}
-                invalid={targetRepsInput.fromInvalid}
-              />
-              <NumberField
-                label="目標 RIR"
-                unit="下"
-                value={targetRirFrom}
-                onChange={setTargetRirFrom}
-                min={0}
-                invalid={targetRirInput.fromInvalid}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
+      <TargetCard
+        mode={targetMode}
+        onModeChange={changeTargetMode}
+        reps={targetReps}
+        rir={targetRir}
+      />
 
       {ready ? (
         <Result
@@ -281,6 +226,57 @@ export function Calculator() {
         30)），搭配 RIR 有效次數疊加（完成次數 + RIR = 力竭總次數）；Brzycki 僅作 10 下以內的參考。
       </footer>
     </main>
+  );
+}
+
+function TargetCard(props: {
+  mode: TargetMode;
+  onModeChange: (mode: TargetMode) => void;
+  reps: TargetRange;
+  rir: TargetRange;
+}) {
+  const { mode, onModeChange, reps, rir } = props;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>下一組的目標</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <LabelledToggle
+          label="模式"
+          ariaLabel="目標模式"
+          value={mode}
+          options={TARGET_MODE_OPTIONS}
+          onChange={onModeChange}
+        />
+        {mode === "range" ? (
+          <>
+            <RangeField label="目標次數" target={reps} min={REPS_MIN} />
+            <RangeField label="目標 RIR" target={rir} min={RIR_MIN} />
+          </>
+        ) : (
+          <>
+            <NumberField
+              label="目標次數"
+              unit="下"
+              value={reps.from}
+              onChange={reps.setFrom}
+              min={REPS_MIN}
+              invalid={reps.fromInvalid}
+            />
+            <NumberField
+              label="目標 RIR"
+              unit="下"
+              value={rir.from}
+              onChange={rir.setFrom}
+              min={RIR_MIN}
+              invalid={rir.fromInvalid}
+            />
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -443,17 +439,38 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function RangeField(props: {
+function LabelledToggle<T extends string>(props: {
   label: string;
-  from: string;
-  to: string;
-  onFromChange: (value: string) => void;
-  onToChange: (value: string) => void;
-  min: number;
-  fromInvalid: boolean;
-  toInvalid: boolean;
+  ariaLabel: string;
+  value: T;
+  options: ToggleOption<T>[];
+  onChange: (value: T) => void;
 }) {
-  const { label, from, to, onFromChange, onToChange, min, fromInvalid, toInvalid } = props;
+  const { label, ariaLabel, value, options, onChange } = props;
+
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-base">{label}</span>
+      <ToggleGroup
+        aria-label={ariaLabel}
+        variant="outline"
+        size="lg"
+        spacing={0}
+        value={[value]}
+        onValueChange={(next) => next[0] && onChange(next[0] as T)}
+      >
+        {options.map((option) => (
+          <ToggleGroupItem key={option.value} value={option.value} className="w-14">
+            {option.label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
+  );
+}
+
+function RangeField(props: { label: string; target: TargetRange; min: number }) {
+  const { label, target, min } = props;
   const id = useId();
 
   return (
@@ -465,18 +482,18 @@ function RangeField(props: {
         <NumberField
           label="從"
           unit="下"
-          value={from}
-          onChange={onFromChange}
+          value={target.from}
+          onChange={target.setFrom}
           min={min}
-          invalid={fromInvalid}
+          invalid={target.fromInvalid}
         />
         <NumberField
           label="到"
           unit="下"
-          value={to}
-          onChange={onToChange}
+          value={target.to}
+          onChange={target.setTo}
           min={min}
-          invalid={toInvalid}
+          invalid={target.toInvalid}
         />
       </div>
     </div>
