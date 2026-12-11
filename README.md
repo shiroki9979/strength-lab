@@ -26,7 +26,7 @@ Strength training load calculator using Epley 1RM and RIR-based estimation. Buil
 
 ### 事前準備
 
-- **Node.js 22 以上**。建議用 [nvm](https://github.com/nvm-sh/nvm)（Windows 用 [nvm-windows](https://github.com/coreybutler/nvm-windows)）或 [fnm](https://github.com/Schniz/fnm) 安裝，專案根目錄的 `.nvmrc` 已經指定版本，進到資料夾後執行 `nvm use` 即可切換。
+- **Node.js 24**。建議用 [nvm](https://github.com/nvm-sh/nvm)（Windows 用 [nvm-windows](https://github.com/coreybutler/nvm-windows)）或 [fnm](https://github.com/Schniz/fnm) 安裝，專案根目錄的 `.nvmrc` 已經指定版本，進到資料夾後執行 `nvm use` 即可切換。
 - **Git**
 - **編輯器**：建議用 VS Code。打開專案時會提示安裝推薦的擴充套件（ESLint、Prettier、Tailwind CSS IntelliSense、Vitest），裝好後存檔就會自動排版。
 
