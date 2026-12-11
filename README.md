@@ -16,17 +16,57 @@ Strength training load calculator using Epley 1RM and RIR-based estimation. Buil
 
 計算邏輯在 [`src/lib/strength.ts`](src/lib/strength.ts)，測試在 [`src/lib/strength.test.ts`](src/lib/strength.test.ts)。
 
-## 開發
+## 本機開發
 
-需要 Node.js 22 以上。
+### 事前準備
+
+- **Node.js 22 以上**。建議用 [nvm](https://github.com/nvm-sh/nvm)（Windows 用 [nvm-windows](https://github.com/coreybutler/nvm-windows)）或 [fnm](https://github.com/Schniz/fnm) 安裝，專案根目錄的 `.nvmrc` 已經指定版本，進到資料夾後執行 `nvm use` 即可切換。
+- **Git**
+- **編輯器**：建議用 VS Code。打開專案時會提示安裝推薦的擴充套件（ESLint、Prettier、Tailwind CSS IntelliSense、Vitest），裝好後存檔就會自動排版。
+
+### 第一次啟動
 
 ```bash
+git clone https://github.com/shiroki9979/strength-lab.git
+cd strength-lab
+nvm use
 npm install
-npm run dev      # http://localhost:3000
-npm test         # 單元測試（Vitest）
-npm run lint
-npm run build
+npm run dev
 ```
+
+打開 http://localhost:3000 就能看到畫面，修改程式碼後頁面會自動更新。要在手機上測試，請用 Vercel 為每個 PR 產生的預覽網址。
+
+### 常用指令
+
+| 指令                | 用途                         |
+| ------------------- | ---------------------------- |
+| `npm run dev`       | 啟動開發伺服器               |
+| `npm test`          | 執行單元測試（Vitest）       |
+| `npm run typecheck` | TypeScript 型別檢查          |
+| `npm run lint`      | ESLint 檢查                  |
+| `npm run format`    | 用 Prettier 排版所有檔案     |
+| `npm run build`     | 建置正式版本（部署前確認用） |
+
+送出 PR 前，建議跑過 `npm test`、`npm run typecheck`、`npm run lint` 和 `npm run format:check`。
+
+### Makefile
+
+macOS、Linux 或 WSL 上也可以用 `make`（Windows 原生環境沒有 `make`，直接用上面的 npm 指令即可）：
+
+```bash
+make          # 列出所有指令
+make install  # 依 package-lock.json 安裝相依套件
+make dev      # 啟動開發伺服器
+make check    # 送 PR 前的完整檢查：排版、lint、型別、測試
+```
+
+### 新增 shadcn/ui 元件
+
+```bash
+npx shadcn@latest add <元件名稱>
+```
+
+元件會放在 `src/components/ui/`。
 
 ## 技術
 
