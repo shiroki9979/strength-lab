@@ -28,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check formatting, lint, type check and run unit tests
+      - name: Check formatting, lint, type check, tech-debt markers and run unit tests
         run: make check
 
       - name: Build

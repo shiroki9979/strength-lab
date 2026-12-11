@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev test test-watch typecheck lint format format-check check build start clean
+.PHONY: help install dev test test-watch typecheck lint format format-check debt-markers check build start clean
 
 help: ## 列出所有指令
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -28,7 +28,10 @@ format: ## 用 Prettier 排版所有檔案
 format-check: ## 檢查排版是否符合 Prettier
 	npm run format:check
 
-check: format-check lint typecheck test ## 送 PR 前的完整檢查
+debt-markers: ## 檢查程式碼中的債務標記都標注了 tech-debt issue
+	npm run check:debt
+
+check: format-check lint typecheck debt-markers test ## 送 PR 前的完整檢查
 
 build: ## 建置正式版本
 	npm run build

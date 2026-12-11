@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
+    "check:debt": "node scripts/check-debt-markers.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
