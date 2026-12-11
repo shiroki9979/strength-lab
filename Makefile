@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev test test-watch typecheck lint format format-check debt-markers check build start clean
+.PHONY: help install dev test test-watch e2e typecheck lint format format-check debt-markers check build start clean
 
 help: ## 列出所有指令
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -15,6 +15,9 @@ test: ## 執行單元測試
 
 test-watch: ## 監看檔案變動並重跑測試
 	npx vitest
+
+e2e: ## 建置正式版本並執行 E2E 測試（Playwright）
+	npm run test:e2e
 
 typecheck: ## TypeScript 型別檢查
 	npm run typecheck
@@ -39,5 +42,5 @@ build: ## 建置正式版本
 start: build ## 建置後以正式模式啟動
 	npm start
 
-clean: ## 刪除建置產物（.next、tsbuildinfo）
-	rm -rf .next tsconfig.tsbuildinfo
+clean: ## 刪除建置產物（.next、tsbuildinfo、Playwright 報告）
+	rm -rf .next tsconfig.tsbuildinfo test-results playwright-report
