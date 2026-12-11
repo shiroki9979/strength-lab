@@ -1,0 +1,34 @@
+# Updates run monthly and are grouped, so a maintainer sees a few PRs a month. A release must
+# be a week old before it is proposed, so a compromised release caught within days never
+# reaches a PR. Commit messages read `build(deps): ...`.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: build
+      include: scope
+    labels: []
+
+  # Minor and patch updates share one PR; each major update gets its own, since it may need
+  # code changes (Next.js majors in particular).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: build
+      include: scope
+    labels: []
