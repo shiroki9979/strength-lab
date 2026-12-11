@@ -4,7 +4,7 @@ import {
   epleyOneRepMax,
   epleyWeightFor,
   repsToFailure,
-  roundToPlate,
+  roundToStep,
 } from "./strength";
 
 // 數字取自教練提供的換算範例
@@ -48,7 +48,7 @@ describe("教練範例：200 公斤做 12 下、RIR 3", () => {
   ])("%i 下 / RIR %i → %f 公斤，取整 %f", (reps, rir, raw, rounded) => {
     const weight = epleyWeightFor(oneRepMax, repsToFailure(reps, rir));
     expect(weight).toBeCloseTo(raw, 1);
-    expect(roundToPlate(weight)).toBe(rounded);
+    expect(roundToStep(weight)).toBe(rounded);
   });
 });
 
@@ -69,7 +69,7 @@ describe("邊界情況", () => {
   });
 
   it("取整到 2.5 公斤", () => {
-    expect(roundToPlate(101.2)).toBe(100);
-    expect(roundToPlate(101.3)).toBe(102.5);
+    expect(roundToStep(101.2)).toBe(100);
+    expect(roundToStep(101.3)).toBe(102.5);
   });
 });

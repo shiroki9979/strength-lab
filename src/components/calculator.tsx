@@ -16,7 +16,7 @@ import {
   epleyOneRepMax,
   epleyWeightFor,
   repsToFailure,
-  roundToPlate,
+  roundToStep,
 } from "@/lib/strength";
 
 const ROUNDING_OPTIONS = [
@@ -34,7 +34,7 @@ function parseNumber(value: string, min: number, max: number, integer: boolean):
 }
 
 function formatKg(value: number, step: number): string {
-  const shown = step === 0 ? value : roundToPlate(value, step);
+  const shown = step === 0 ? value : roundToStep(value, step);
   return Number.isInteger(shown) ? String(shown) : shown.toFixed(1);
 }
 
@@ -135,7 +135,7 @@ export function Calculator() {
       )}
 
       <footer className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        結果為公式估算值，實際重量請依當天狀況調整。公式：Epley（1RM = 重量 × (1 + 次數 /
+        結果為公式估算值，實際重量請依當天狀況調整。公式：Epley（1RM = 完成重量 × (1 + 力竭總次數 /
         30)），搭配 RIR 有效次數疊加（完成次數 + RIR = 力竭總次數）；Brzycki 僅作 10 下以內的參考。
       </footer>
     </main>
