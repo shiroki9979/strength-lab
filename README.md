@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-打開 http://localhost:3000 就能看到畫面，修改程式碼後頁面會自動更新。想在手機上看，讓手機和電腦連同一個 Wi-Fi，打開終端機顯示的 Network 網址。
+打開 http://localhost:3000 就能看到畫面，修改程式碼後頁面會自動更新。要在手機上測試，請用 Vercel 為每個 PR 產生的預覽網址。
 
 ### 常用指令
 
