@@ -24,7 +24,11 @@ Issues live in GitHub Issues on `shiroki9979/strength-lab` (via the `gh` CLI). S
 
 ### Triage labels
 
-Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Category label `tech-debt` marks a known shortcut with an ongoing cost. See `docs/agents/triage-labels.md`.
+
+### Tech debt
+
+Tech debt lives as GitHub issues labelled `tech-debt`; a change that knowingly takes a shortcut opens one before merging and links it from the PR. Code markers take the form `TODO(#123)`, enforced by `make check`. See `docs/agents/tech-debt.md`.
 
 ### Domain docs
 
