@@ -60,7 +60,8 @@ export function Calculator() {
   // 上一次切換單位時的換算前後值，切回去時還原原本的輸入，來回切換不會因四捨五入而偏移
   const [lastConversion, setLastConversion] = useState({ from: "", to: "" });
 
-  const w = parseNumber(weight, 0.1, 1000, false);
+  const maxWeight = unit === "kg" ? 1000 : convertWeight(1000, "kg", "lb");
+  const w = parseNumber(weight, 0.1, maxWeight, false);
   const r = parseNumber(reps, 1, 50, true);
   const ri = parseNumber(rir, 0, 10, true);
   const tr = parseNumber(targetReps, 1, 50, true);
