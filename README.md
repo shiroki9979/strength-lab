@@ -49,6 +49,17 @@ npm run dev
 
 送出 PR 前，建議跑過 `npm test`、`npm run typecheck`、`npm run lint` 和 `npm run format:check`。
 
+### Makefile
+
+macOS、Linux 或 WSL 上也可以用 `make`（Windows 原生環境沒有 `make`，直接用上面的 npm 指令即可）：
+
+```bash
+make          # 列出所有指令
+make install  # 依 package-lock.json 安裝相依套件
+make dev      # 啟動開發伺服器
+make check    # 送 PR 前的完整檢查：排版、lint、型別、測試
+```
+
 ### 新增 shadcn/ui 元件
 
 ```bash
