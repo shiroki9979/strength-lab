@@ -380,7 +380,7 @@ function Result(props: {
             <thead className="text-left text-xs whitespace-nowrap opacity-70">
               <tr>
                 <th className="pt-3 pb-1 font-normal">組合</th>
-                <th className="px-2 pt-3 pb-1 text-right font-normal">等效</th>
+                <th className="px-2 pt-3 pb-1 text-right font-normal">RM</th>
                 {step !== 0 && <th className="pt-3 pb-1 text-right font-normal">計算值</th>}
                 <th className="pt-3 pb-1 pl-2 text-right font-normal">建議重量</th>
               </tr>
