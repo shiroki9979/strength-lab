@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   brzyckiOneRepMax,
+  convertWeight,
   epleyOneRepMax,
   epleyWeightFor,
   repsToFailure,
@@ -71,5 +72,19 @@ describe("邊界情況", () => {
   it("取整到 2.5 公斤", () => {
     expect(roundToPlate(101.2)).toBe(100);
     expect(roundToPlate(101.3)).toBe(102.5);
+  });
+});
+
+describe("公斤與磅換算（取到小數 1 位）", () => {
+  it("100 公斤 = 220.5 磅", () => {
+    expect(convertWeight(100, "kg", "lb")).toBe(220.5);
+  });
+
+  it("220.5 磅 = 100 公斤", () => {
+    expect(convertWeight(220.5, "lb", "kg")).toBe(100);
+  });
+
+  it("225 磅 = 102.1 公斤", () => {
+    expect(convertWeight(225, "lb", "kg")).toBe(102.1);
   });
 });
