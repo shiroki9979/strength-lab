@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
+async function fillRange(page: Page, label: string, from: string, to: string) {
+  const group = page.getByRole("group", { name: label });
+  await group.getByLabel("從", { exact: true }).fill(from);
+  await group.getByLabel("到", { exact: true }).fill(to);
+}
+
 async function fillSet(
   page: Page,
   set: { weight: string; reps: string; rir: string; targetReps: string; targetRir: string },
@@ -7,8 +13,8 @@ async function fillSet(
   await page.getByLabel("完成重量", { exact: true }).fill(set.weight);
   await page.getByLabel("完成次數", { exact: true }).fill(set.reps);
   await page.getByLabel("RIR 保留次數", { exact: true }).fill(set.rir);
-  await page.getByLabel("目標次數", { exact: true }).fill(set.targetReps);
-  await page.getByLabel("目標 RIR", { exact: true }).fill(set.targetRir);
+  await fillRange(page, "目標次數", set.targetReps, set.targetReps);
+  await fillRange(page, "目標 RIR", set.targetRir, set.targetRir);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -44,6 +50,33 @@ test("切換取整方式會改變顯示的重量", async ({ page }) => {
 
   await page.getByRole("button", { name: "2.5 kg" }).click();
   await expect(page.getByText("237.5kg", { exact: true })).toBeVisible();
+});
+
+test("目標次數與 RIR 填區間時顯示重量區間與對照表", async ({ page }) => {
+  // 200 kg × 12 下 RIR 3 → 15RM → 1RM 300 kg
+  await fillSet(page, { weight: "200", reps: "12", rir: "3", targetReps: "8", targetRir: "2" });
+  await fillRange(page, "目標次數", "6", "8");
+  await fillRange(page, "目標 RIR", "2", "3");
+
+  await expect(page.getByText("6～8 下、保留 2～3 下的建議重量")).toBeVisible();
+  await expect(page.getByText("219.5～236.8kg", { exact: true })).toBeVisible();
+  const cells = (row: number) => page.getByRole("row").nth(row).getByRole("cell");
+  await expect(cells(1)).toHaveText(["8 下 / RIR 3", "11RM", "219.5"]);
+  await expect(cells(2)).toHaveText(["8 下 / RIR 2（或 7 下 / RIR 3）", "10RM", "225"]);
+
+  await page.getByRole("button", { name: "2.5 kg" }).click();
+  await expect(page.getByText("220～237.5kg", { exact: true })).toBeVisible();
+  await expect(page.getByText("計算值 219.5～236.8 kg")).toBeVisible();
+  await expect(cells(1)).toHaveText(["8 下 / RIR 3", "11RM", "219.5", "220"]);
+  await expect(cells(2)).toHaveText(["8 下 / RIR 2（或 7 下 / RIR 3）", "10RM", "225.0", "225"]);
+  await expect(cells(3)).toHaveText(["7 下 / RIR 2（或 6 下 / RIR 3）", "9RM", "230.8", "230"]);
+  await expect(cells(4)).toHaveText(["6 下 / RIR 2", "8RM", "236.8", "237.5"]);
+
+  await fillRange(page, "目標次數", "9", "8");
+  await expect(page.getByText("請確認每個欄位都填了有效的數字")).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "目標次數" }).getByLabel("從", { exact: true }),
+  ).toHaveAttribute("aria-invalid", "true");
 });
 
 test("加減按鈕調整次數，且不會低於下限", async ({ page }) => {

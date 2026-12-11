@@ -5,6 +5,7 @@ import {
   epleyWeightFor,
   repsToFailure,
   roundToPlate,
+  targetRows,
 } from "./strength";
 
 // 數字取自教練提供的換算範例
@@ -54,6 +55,40 @@ describe("教練範例：200 公斤做 12 下、RIR 3", () => {
       expect(roundToPlate(weight, 1.25)).toBe(rounded125);
     },
   );
+});
+
+describe("目標區間：200 公斤做 12 下、RIR 3，目標 6～8 下、RIR 2～3", () => {
+  const rows = targetRows(
+    epleyOneRepMax(200, repsToFailure(12, 3)),
+    { from: 6, to: 8 },
+    { from: 2, to: 3 },
+  );
+
+  it("依等效 RM 分組，由輕到重，同 RM 的組合次數多的在前", () => {
+    expect(rows.map(({ rm, combos }) => ({ rm, combos }))).toEqual([
+      { rm: 11, combos: [{ reps: 8, rir: 3 }] },
+      {
+        rm: 10,
+        combos: [
+          { reps: 8, rir: 2 },
+          { reps: 7, rir: 3 },
+        ],
+      },
+      {
+        rm: 9,
+        combos: [
+          { reps: 7, rir: 2 },
+          { reps: 6, rir: 3 },
+        ],
+      },
+      { rm: 8, combos: [{ reps: 6, rir: 2 }] },
+    ]);
+  });
+
+  it("每列的重量與 2.5 公斤取整", () => {
+    expect(rows.map((row) => row.weight.toFixed(1))).toEqual(["219.5", "225.0", "230.8", "236.8"]);
+    expect(rows.map((row) => roundToPlate(row.weight))).toEqual([220, 225, 230, 237.5]);
+  });
 });
 
 describe("邊界情況", () => {
