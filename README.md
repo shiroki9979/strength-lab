@@ -14,6 +14,8 @@ Strength training load calculator using Epley 1RM and RIR-based estimation. Buil
 
 例：240 kg 做 6 下、RIR 3 → 1RM 312 kg → 目標 20 下、RIR 2（22RM）→ 180 kg
 
+目標次數與目標 RIR 可以填區間（例如 6～8 下、RIR 2～3），會顯示建議重量區間，並列出每種組合依等效 RM 分組的對照表。
+
 另外顯示 Brzycki 公式（1RM = 重量 × 36 / (37 − 次數)）作為 10 下以內的參考值，並在高次數（超過 12RM）或 RIR 超過 3 時提示誤差較大。結果可選擇不取整、取整到 1 kg 或 2.5 kg。
 
 計算邏輯在 [`src/lib/strength.ts`](src/lib/strength.ts)，測試在 [`src/lib/strength.test.ts`](src/lib/strength.test.ts)。

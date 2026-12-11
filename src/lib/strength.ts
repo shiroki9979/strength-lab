@@ -48,3 +48,29 @@ export function brzyckiOneRepMax(weight: number, repsToFailure: number): number 
 export function roundToPlate(weight: number, step: number = PLATE_STEP_KG): number {
   return Math.round(weight / step) * step;
 }
+
+export interface Range {
+  from: number;
+  to: number;
+}
+
+/** 等效 RM 相同的目標組合共用一列：力竭總次數、組合（次數多的在前）與建議重量 */
+export interface TargetRow {
+  rm: number;
+  combos: { reps: number; rir: number }[];
+  weight: number;
+}
+
+/** 目標次數與目標 RIR 的區間內所有組合，依等效 RM 分組，由輕（RM 大）到重排列 */
+export function targetRows(oneRepMax: number, reps: Range, rir: Range): TargetRow[] {
+  const rows = new Map<number, TargetRow>();
+  for (let r = reps.to; r >= reps.from; r--) {
+    for (let ri = rir.to; ri >= rir.from; ri--) {
+      const rm = repsToFailure(r, ri);
+      const row = rows.get(rm) ?? { rm, combos: [], weight: epleyWeightFor(oneRepMax, rm) };
+      row.combos.push({ reps: r, rir: ri });
+      rows.set(rm, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.rm - a.rm);
+}
