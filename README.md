@@ -4,6 +4,8 @@ Strength training load calculator using Epley 1RM and RIR-based estimation. Buil
 
 重訓重量換算工具：輸入這次的重量、完成次數與 RIR（保留次數），推算下一組目標次數與 RIR 對應的建議重量。
 
+網址：<https://strength-lab.vercel.app>（部署在 Vercel，`main` 更新後會自動重新部署）
+
 ## 計算方式
 
 1. **力竭總次數** = 完成次數 + RIR（RIR 有效次數疊加，例如 6 下 + RIR 3 = 9RM）
