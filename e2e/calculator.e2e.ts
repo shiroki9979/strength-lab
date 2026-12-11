@@ -31,16 +31,19 @@ test("依 README 的例子算出建議重量與高次數提醒", async ({ page }
 });
 
 test("切換取整方式會改變顯示的重量", async ({ page }) => {
-  // 100 kg × 5 下 RIR 0 → 1RM 116.7 kg → 10RM 為 87.5 kg
-  await fillSet(page, { weight: "100", reps: "5", rir: "0", targetReps: "8", targetRir: "2" });
-  await expect(page.getByText("87.5kg", { exact: true })).toBeVisible();
+  // 200 kg × 12 下 RIR 3 → 1RM 300 kg → 8RM 為 236.8 kg
+  await fillSet(page, { weight: "200", reps: "12", rir: "3", targetReps: "6", targetRir: "2" });
+  await expect(page.getByText("236.8kg", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "1 kg" }).click();
-  await expect(page.getByText("88kg", { exact: true })).toBeVisible();
-  await expect(page.getByText("計算值 87.5 kg")).toBeVisible();
+  await expect(page.getByText("237kg", { exact: true })).toBeVisible();
+  await expect(page.getByText("計算值 236.8 kg")).toBeVisible();
+
+  await page.getByRole("button", { name: "1.25 kg" }).click();
+  await expect(page.getByText("236.25kg", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "2.5 kg" }).click();
-  await expect(page.getByText("87.5kg", { exact: true })).toBeVisible();
+  await expect(page.getByText("237.5kg", { exact: true })).toBeVisible();
 });
 
 test("加減按鈕調整次數，且不會低於下限", async ({ page }) => {

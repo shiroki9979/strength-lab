@@ -22,6 +22,7 @@ import {
 const ROUNDING_OPTIONS = [
   { label: "不取整", step: "0" },
   { label: "1 kg", step: "1" },
+  { label: "1.25 kg", step: "1.25" },
   { label: "2.5 kg", step: "2.5" },
 ];
 
@@ -34,8 +35,9 @@ function parseNumber(value: string, min: number, max: number, integer: boolean):
 }
 
 function formatKg(value: number, step: number): string {
-  const shown = step === 0 ? value : roundToPlate(value, step);
-  return Number.isInteger(shown) ? String(shown) : shown.toFixed(1);
+  if (step === 0) return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  // 取整後是 0.25 的倍數，浮點數能精確表示，直接轉字串就是 237、236.25、237.5
+  return String(roundToPlate(value, step));
 }
 
 export function Calculator() {

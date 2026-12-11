@@ -41,15 +41,19 @@ describe("教練範例：200 公斤做 12 下、RIR 3", () => {
   });
 
   it.each([
-    [8, 3, 219.5, 220],
-    [8, 2, 225.0, 225],
-    [6, 3, 230.8, 230],
-    [6, 2, 236.8, 237.5],
-  ])("%i 下 / RIR %i → %f 公斤，取整 %f", (reps, rir, raw, rounded) => {
-    const weight = epleyWeightFor(oneRepMax, repsToFailure(reps, rir));
-    expect(weight).toBeCloseTo(raw, 1);
-    expect(roundToPlate(weight)).toBe(rounded);
-  });
+    [8, 3, 219.5, 220, 220],
+    [8, 2, 225.0, 225, 225],
+    [6, 3, 230.8, 230, 231.25],
+    [6, 2, 236.8, 237.5, 236.25],
+  ])(
+    "%i 下 / RIR %i → %f 公斤，取整 2.5 為 %f、取整 1.25 為 %f",
+    (reps, rir, raw, rounded, rounded125) => {
+      const weight = epleyWeightFor(oneRepMax, repsToFailure(reps, rir));
+      expect(weight).toBeCloseTo(raw, 1);
+      expect(roundToPlate(weight)).toBe(rounded);
+      expect(roundToPlate(weight, 1.25)).toBe(rounded125);
+    },
+  );
 });
 
 describe("邊界情況", () => {
@@ -71,5 +75,9 @@ describe("邊界情況", () => {
   it("取整到 2.5 公斤", () => {
     expect(roundToPlate(101.2)).toBe(100);
     expect(roundToPlate(101.3)).toBe(102.5);
+  });
+
+  it("取整到 1.25 公斤，剛好在中間時往上", () => {
+    expect(roundToPlate(100.625, 1.25)).toBe(101.25);
   });
 });
