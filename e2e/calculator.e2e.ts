@@ -79,6 +79,21 @@ test("目標次數與 RIR 填區間時顯示重量區間與對照表", async ({ 
   ).toHaveAttribute("aria-invalid", "true");
 });
 
+test("切換 kg／lb 會換算完成重量並改用該單位顯示結果", async ({ page }) => {
+  // 100 kg × 5 下 RIR 0 → 1RM 116.7 kg；換成 220.5 lb → 1RM 257.3 lb
+  await fillSet(page, { weight: "100", reps: "5", rir: "0", targetReps: "8", targetRir: "2" });
+  const weight = page.getByLabel("完成重量", { exact: true });
+
+  await page.getByRole("button", { name: "lb", exact: true }).click();
+  await expect(weight).toHaveValue("220.5");
+  await expect(page.getByText("257.3 lb")).toBeVisible();
+  await expect(page.getByRole("button", { name: "5 lb", exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "kg", exact: true }).click();
+  await expect(weight).toHaveValue("100");
+  await expect(page.getByText("116.7 kg")).toBeVisible();
+});
+
 test("加減按鈕調整次數，且不會低於下限", async ({ page }) => {
   const reps = page.getByLabel("完成次數", { exact: true });
   await expect(reps).toHaveValue("8");
