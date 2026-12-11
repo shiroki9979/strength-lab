@@ -38,14 +38,15 @@ npm run dev
 
 ### 常用指令
 
-| 指令                | 用途                         |
-| ------------------- | ---------------------------- |
-| `npm run dev`       | 啟動開發伺服器               |
-| `npm test`          | 執行單元測試（Vitest）       |
-| `npm run typecheck` | TypeScript 型別檢查          |
-| `npm run lint`      | ESLint 檢查                  |
-| `npm run format`    | 用 Prettier 排版所有檔案     |
-| `npm run build`     | 建置正式版本（部署前確認用） |
+| 指令                | 用途                                      |
+| ------------------- | ----------------------------------------- |
+| `npm run dev`       | 啟動開發伺服器                            |
+| `npm test`          | 執行單元測試（Vitest）                    |
+| `npm run test:e2e`  | 建置正式版本並執行 E2E 測試（Playwright） |
+| `npm run typecheck` | TypeScript 型別檢查                       |
+| `npm run lint`      | ESLint 檢查                               |
+| `npm run format`    | 用 Prettier 排版所有檔案                  |
+| `npm run build`     | 建置正式版本（部署前確認用）              |
 
 送出 PR 前，建議跑過 `npm test`、`npm run typecheck`、`npm run lint` 和 `npm run format:check`。
 
@@ -58,7 +59,20 @@ make          # 列出所有指令
 make install  # 依 package-lock.json 安裝相依套件
 make dev      # 啟動開發伺服器
 make check    # 送 PR 前的完整檢查：排版、lint、型別、測試
+make e2e      # 建置正式版本並執行 E2E 測試
 ```
+
+### E2E 測試
+
+E2E 測試用 [Playwright](https://playwright.dev/)，放在 `e2e/`，檔名以 `.e2e.ts` 結尾（避免被 Vitest 撿去跑）。第一次執行前先下載瀏覽器：
+
+```bash
+npx playwright install chromium
+```
+
+`npm run test:e2e` 會先 `npm run build`，再在 3100 埠啟動正式版伺服器，分別用桌面版 Chrome 和手機（Pixel 7）尺寸跑一遍。本機若已有伺服器在 3100 埠，會直接沿用而不重新建置。除錯時可以用 `npx playwright test --ui` 開互動介面，失敗後用 `npx playwright show-report` 看報告。
+
+CI 的 `e2e` job 會跑同一組測試，報告會上傳成 `playwright-report` artifact。
 
 ### 新增 shadcn/ui 元件
 
