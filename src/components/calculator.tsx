@@ -43,10 +43,15 @@ function formatRange({ from, to }: Range): string {
   return from === to ? String(from) : `${from}～${to}`;
 }
 
-function parseRange(from: string, to: string, min: number, max: number): Range | null {
+function parseRange(from: string, to: string, min: number, max: number) {
   const f = parseNumber(from, min, max, true);
   const t = parseNumber(to, min, max, true);
-  return f === null || t === null || f > t ? null : { from: f, to: t };
+  const inverted = f !== null && t !== null && f > t;
+  return {
+    range: f === null || t === null || inverted ? null : { from: f, to: t },
+    fromInvalid: f === null || inverted,
+    toInvalid: t === null || inverted,
+  };
 }
 
 export function Calculator() {
@@ -62,8 +67,10 @@ export function Calculator() {
   const w = parseNumber(weight, 0.1, 1000, false);
   const r = parseNumber(reps, 1, 50, true);
   const ri = parseNumber(rir, 0, 10, true);
-  const tr = parseRange(targetRepsFrom, targetRepsTo, 1, 50);
-  const tri = parseRange(targetRirFrom, targetRirTo, 0, 10);
+  const targetRepsInput = parseRange(targetRepsFrom, targetRepsTo, 1, 50);
+  const targetRirInput = parseRange(targetRirFrom, targetRirTo, 0, 10);
+  const tr = targetRepsInput.range;
+  const tri = targetRirInput.range;
 
   const ready = w !== null && r !== null && ri !== null && tr !== null && tri !== null;
 
@@ -119,7 +126,8 @@ export function Calculator() {
             onFromChange={setTargetRepsFrom}
             onToChange={setTargetRepsTo}
             min={1}
-            max={50}
+            fromInvalid={targetRepsInput.fromInvalid}
+            toInvalid={targetRepsInput.toInvalid}
           />
           <RangeField
             label="目標 RIR"
@@ -128,7 +136,8 @@ export function Calculator() {
             onFromChange={setTargetRirFrom}
             onToChange={setTargetRirTo}
             min={0}
-            max={10}
+            fromInvalid={targetRirInput.fromInvalid}
+            toInvalid={targetRirInput.toInvalid}
           />
         </CardContent>
       </Card>
@@ -320,13 +329,11 @@ function RangeField(props: {
   onFromChange: (value: string) => void;
   onToChange: (value: string) => void;
   min: number;
-  max: number;
+  fromInvalid: boolean;
+  toInvalid: boolean;
 }) {
-  const { label, from, to, onFromChange, onToChange, min, max } = props;
+  const { label, from, to, onFromChange, onToChange, min, fromInvalid, toInvalid } = props;
   const id = useId();
-  const f = parseNumber(from, min, max, true);
-  const t = parseNumber(to, min, max, true);
-  const inverted = f !== null && t !== null && f > t;
 
   return (
     <div role="group" aria-labelledby={id} className="flex justify-between gap-3">
@@ -340,7 +347,7 @@ function RangeField(props: {
           value={from}
           onChange={onFromChange}
           min={min}
-          invalid={f === null || inverted}
+          invalid={fromInvalid}
         />
         <NumberField
           label="到"
@@ -348,7 +355,7 @@ function RangeField(props: {
           value={to}
           onChange={onToChange}
           min={min}
-          invalid={t === null || inverted}
+          invalid={toInvalid}
         />
       </div>
     </div>
