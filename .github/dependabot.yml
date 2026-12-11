@@ -32,3 +32,7 @@ updates:
       prefix: build
       include: scope
     labels: []
+    ignore:
+      # TODO(#11): typescript-eslint (via eslint-config-next) does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        versions: [">=7"]
