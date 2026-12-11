@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   brzyckiOneRepMax,
+  convertWeight,
   epleyOneRepMax,
   epleyWeightFor,
   repsToFailure,
   roundToStep,
+  targetRows,
 } from "./strength";
 
 // 數字取自教練提供的換算範例
@@ -41,14 +43,52 @@ describe("教練範例：200 公斤做 12 下、RIR 3", () => {
   });
 
   it.each([
-    [8, 3, 219.5, 220],
-    [8, 2, 225.0, 225],
-    [6, 3, 230.8, 230],
-    [6, 2, 236.8, 237.5],
-  ])("%i 下 / RIR %i → %f 公斤，取整 %f", (reps, rir, raw, rounded) => {
-    const weight = epleyWeightFor(oneRepMax, repsToFailure(reps, rir));
-    expect(weight).toBeCloseTo(raw, 1);
-    expect(roundToStep(weight)).toBe(rounded);
+    [8, 3, 219.5, 220, 220],
+    [8, 2, 225.0, 225, 225],
+    [6, 3, 230.8, 230, 231.25],
+    [6, 2, 236.8, 237.5, 236.25],
+  ])(
+    "%i 下 / RIR %i → %f 公斤，取整 2.5 為 %f、取整 1.25 為 %f",
+    (reps, rir, raw, rounded, rounded125) => {
+      const weight = epleyWeightFor(oneRepMax, repsToFailure(reps, rir));
+      expect(weight).toBeCloseTo(raw, 1);
+      expect(roundToStep(weight)).toBe(rounded);
+      expect(roundToStep(weight, 1.25)).toBe(rounded125);
+    },
+  );
+});
+
+describe("目標區間：200 公斤做 12 下、RIR 3，目標 6～8 下、RIR 2～3", () => {
+  const rows = targetRows(
+    epleyOneRepMax(200, repsToFailure(12, 3)),
+    { from: 6, to: 8 },
+    { from: 2, to: 3 },
+  );
+
+  it("依力竭總次數分組，由輕到重，同 RM 的組合次數多的在前", () => {
+    expect(rows.map(({ rm, combos }) => ({ rm, combos }))).toEqual([
+      { rm: 11, combos: [{ reps: 8, rir: 3 }] },
+      {
+        rm: 10,
+        combos: [
+          { reps: 8, rir: 2 },
+          { reps: 7, rir: 3 },
+        ],
+      },
+      {
+        rm: 9,
+        combos: [
+          { reps: 7, rir: 2 },
+          { reps: 6, rir: 3 },
+        ],
+      },
+      { rm: 8, combos: [{ reps: 6, rir: 2 }] },
+    ]);
+  });
+
+  it("每列的重量與 2.5 公斤取整", () => {
+    expect(rows.map((row) => row.weight.toFixed(1))).toEqual(["219.5", "225.0", "230.8", "236.8"]);
+    expect(rows.map((row) => roundToStep(row.weight))).toEqual([220, 225, 230, 237.5]);
   });
 });
 
@@ -71,5 +111,23 @@ describe("邊界情況", () => {
   it("取整到 2.5 公斤", () => {
     expect(roundToStep(101.2)).toBe(100);
     expect(roundToStep(101.3)).toBe(102.5);
+  });
+
+  it("取整到 1.25 公斤，剛好在中間時往上", () => {
+    expect(roundToStep(100.625, 1.25)).toBe(101.25);
+  });
+});
+
+describe("公斤與磅換算（取到小數 1 位）", () => {
+  it("100 公斤 = 220.5 磅", () => {
+    expect(convertWeight(100, "kg", "lb")).toBe(220.5);
+  });
+
+  it("220.5 磅 = 100 公斤", () => {
+    expect(convertWeight(220.5, "lb", "kg")).toBe(100);
+  });
+
+  it("225 磅 = 102.1 公斤", () => {
+    expect(convertWeight(225, "lb", "kg")).toBe(102.1);
   });
 });
