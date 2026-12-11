@@ -75,8 +75,22 @@ export function Calculator() {
             decimal
             invalid={weight !== "" && w === null}
           />
-          <NumberField label="完成次數" unit="下" value={reps} onChange={setReps} min={1} invalid={r === null} />
-          <NumberField label="RIR 保留次數" unit="下" value={rir} onChange={setRir} min={0} invalid={ri === null} />
+          <NumberField
+            label="完成次數"
+            unit="下"
+            value={reps}
+            onChange={setReps}
+            min={1}
+            invalid={r === null}
+          />
+          <NumberField
+            label="RIR 保留次數"
+            unit="下"
+            value={rir}
+            onChange={setRir}
+            min={0}
+            invalid={ri === null}
+          />
         </CardContent>
       </Card>
 
@@ -121,8 +135,8 @@ export function Calculator() {
       )}
 
       <footer className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        結果為公式估算值，實際重量請依當天狀況調整。公式：Epley（1RM = 重量 × (1 + 次數 / 30)），搭配 RIR
-        有效次數疊加（完成次數 + RIR = 力竭總次數）；Brzycki 僅作 10 下以內的參考。
+        結果為公式估算值，實際重量請依當天狀況調整。公式：Epley（1RM = 重量 × (1 + 次數 /
+        30)），搭配 RIR 有效次數疊加（完成次數 + RIR = 力竭總次數）；Brzycki 僅作 10 下以內的參考。
       </footer>
     </main>
   );
@@ -158,7 +172,9 @@ function Result(props: {
     );
   }
   if (rir > RELIABLE_RIR_MAX || targetRir > RELIABLE_RIR_MAX) {
-    warnings.push(`RIR 超過 ${RELIABLE_RIR_MAX} 時主觀判斷的誤差較大，建議用 RIR 0～${RELIABLE_RIR_MAX} 的組來推算。`);
+    warnings.push(
+      `RIR 超過 ${RELIABLE_RIR_MAX} 時主觀判斷的誤差較大，建議用 RIR 0～${RELIABLE_RIR_MAX} 的組來推算。`,
+    );
   }
 
   return (
@@ -172,7 +188,9 @@ function Result(props: {
             {formatKg(target, step)}
             <span className="ml-1 text-2xl font-semibold">kg</span>
           </p>
-          {step !== 0 && <p className="mt-1 text-sm tabular-nums opacity-70">計算值 {target.toFixed(1)} kg</p>}
+          {step !== 0 && (
+            <p className="mt-1 text-sm tabular-nums opacity-70">計算值 {target.toFixed(1)} kg</p>
+          )}
         </div>
 
         <ToggleGroup
@@ -196,7 +214,9 @@ function Result(props: {
           <Row label="估算 1RM（Epley）" value={`${oneRepMax.toFixed(1)} kg`} />
           <Row
             label="Brzycki 參考"
-            value={brzycki === null ? `超過 ${BRZYCKI_REPS_MAX} 下不適用` : `${brzycki.toFixed(1)} kg`}
+            value={
+              brzycki === null ? `超過 ${BRZYCKI_REPS_MAX} 下不適用` : `${brzycki.toFixed(1)} kg`
+            }
           />
           <Row label="目標" value={`${targetReps} 下 + RIR ${targetRir} = ${targetRtf}RM`} />
         </dl>
@@ -231,7 +251,16 @@ function NumberField(props: {
   min?: number;
   invalid?: boolean;
 }) {
-  const { label, unit, value, onChange, placeholder, decimal = false, min = 0, invalid = false } = props;
+  const {
+    label,
+    unit,
+    value,
+    onChange,
+    placeholder,
+    decimal = false,
+    min = 0,
+    invalid = false,
+  } = props;
   const id = useId();
   const step = (delta: number) => {
     const current = Number(value) || 0;
@@ -245,7 +274,14 @@ function NumberField(props: {
       </Label>
       <div className="flex items-center gap-2">
         {!decimal && (
-          <Button type="button" variant="secondary" size="icon-lg" className="size-11" aria-label={`${label}減 1`} onClick={() => step(-1)}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon-lg"
+            className="size-11"
+            aria-label={`${label}減 1`}
+            onClick={() => step(-1)}
+          >
             <MinusIcon />
           </Button>
         )}
@@ -265,7 +301,14 @@ function NumberField(props: {
           </span>
         </div>
         {!decimal && (
-          <Button type="button" variant="secondary" size="icon-lg" className="size-11" aria-label={`${label}加 1`} onClick={() => step(1)}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon-lg"
+            className="size-11"
+            aria-label={`${label}加 1`}
+            onClick={() => step(1)}
+          >
             <PlusIcon />
           </Button>
         )}
