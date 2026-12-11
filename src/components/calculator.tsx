@@ -116,11 +116,16 @@ export function Calculator() {
     }
   }
 
-  // 切到區間時「到」從「從」開始，結果不會突然改變；切回單一只看「從」
+  // 切回單一時記住「從」；再切回區間時「從」沒改過就沿用原本的「到」，改過就讓「到」等於新的「從」
+  const [repsFromWhenSingle, setRepsFromWhenSingle] = useState(targetRepsFrom);
+  const [rirFromWhenSingle, setRirFromWhenSingle] = useState(targetRirFrom);
   function changeTargetMode(next: TargetMode) {
     if (next === "range") {
-      setTargetRepsTo(targetRepsFrom);
-      setTargetRirTo(targetRirFrom);
+      if (targetRepsFrom !== repsFromWhenSingle) setTargetRepsTo(targetRepsFrom);
+      if (targetRirFrom !== rirFromWhenSingle) setTargetRirTo(targetRirFrom);
+    } else {
+      setRepsFromWhenSingle(targetRepsFrom);
+      setRirFromWhenSingle(targetRirFrom);
     }
     setTargetMode(next);
   }
