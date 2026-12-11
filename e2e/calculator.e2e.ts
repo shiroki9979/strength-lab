@@ -13,8 +13,8 @@ async function fillSet(
   await page.getByLabel("完成重量", { exact: true }).fill(set.weight);
   await page.getByLabel("完成次數", { exact: true }).fill(set.reps);
   await page.getByLabel("RIR 保留次數", { exact: true }).fill(set.rir);
-  await fillRange(page, "目標次數", set.targetReps, set.targetReps);
-  await fillRange(page, "目標 RIR", set.targetRir, set.targetRir);
+  await page.getByLabel("目標次數", { exact: true }).fill(set.targetReps);
+  await page.getByLabel("目標 RIR", { exact: true }).fill(set.targetRir);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -36,6 +36,22 @@ test("依 README 的例子算出建議重量與高次數提醒", async ({ page }
   await expect(page.getByText(/目標是高次數（22RM）/)).toBeVisible();
 });
 
+test("預設是單一目標：目標次數與 RIR 各一格，結果只顯示單一重量", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "單一", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("從", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("到", { exact: true })).toHaveCount(0);
+
+  // 200 kg × 12 下 RIR 3 → 1RM 300 kg → 6 下 RIR 2（8RM）為 236.8 kg
+  await fillSet(page, { weight: "200", reps: "12", rir: "3", targetReps: "6", targetRir: "2" });
+  await expect(page.getByText("6 下、保留 2 下的建議重量")).toBeVisible();
+  await expect(page.getByText("236.8kg", { exact: true })).toBeVisible();
+  await expect(page.getByText("6 下 + RIR 2 = 8RM")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
 test("切換取整方式會改變顯示的重量", async ({ page }) => {
   // 200 kg × 12 下 RIR 3 → 1RM 300 kg → 8RM 為 236.8 kg
   await fillSet(page, { weight: "200", reps: "12", rir: "3", targetReps: "6", targetRir: "2" });
@@ -52,9 +68,21 @@ test("切換取整方式會改變顯示的重量", async ({ page }) => {
   await expect(page.getByText("237.5kg", { exact: true })).toBeVisible();
 });
 
-test("目標次數與 RIR 填區間時顯示重量區間與對照表", async ({ page }) => {
+test("切到區間模式時顯示重量區間與對照表，切換模式不會弄丟已填的數字", async ({ page }) => {
   // 200 kg × 12 下 RIR 3 → 15RM → 1RM 300 kg
-  await fillSet(page, { weight: "200", reps: "12", rir: "3", targetReps: "8", targetRir: "2" });
+  await fillSet(page, { weight: "200", reps: "12", rir: "3", targetReps: "6", targetRir: "2" });
+  await expect(page.getByText("236.8kg", { exact: true })).toBeVisible();
+
+  // 單一 → 區間：「從」沿用單一目標的值，「到」預設等於「從」，結果不變
+  await page.getByRole("button", { name: "區間", exact: true }).click();
+  const field = (label: string, end: "從" | "到") =>
+    page.getByRole("group", { name: label }).getByLabel(end, { exact: true });
+  await expect(field("目標次數", "從")).toHaveValue("6");
+  await expect(field("目標次數", "到")).toHaveValue("6");
+  await expect(field("目標 RIR", "從")).toHaveValue("2");
+  await expect(field("目標 RIR", "到")).toHaveValue("2");
+  await expect(page.getByText("236.8kg", { exact: true })).toBeVisible();
+
   await fillRange(page, "目標次數", "6", "8");
   await fillRange(page, "目標 RIR", "2", "3");
 
@@ -74,9 +102,21 @@ test("目標次數與 RIR 填區間時顯示重量區間與對照表", async ({ 
 
   await fillRange(page, "目標次數", "9", "8");
   await expect(page.getByText("請確認每個欄位都填了有效的數字")).toBeVisible();
-  await expect(
-    page.getByRole("group", { name: "目標次數" }).getByLabel("從", { exact: true }),
-  ).toHaveAttribute("aria-invalid", "true");
+  await expect(field("目標次數", "從")).toHaveAttribute("aria-invalid", "true");
+
+  // 區間 → 單一：保留「從」的值，結果回到單一重量、不顯示對照表
+  await fillRange(page, "目標次數", "7", "8");
+  await page.getByRole("button", { name: "單一", exact: true }).click();
+  await expect(page.getByLabel("目標次數", { exact: true })).toHaveValue("7");
+  await expect(page.getByLabel("目標 RIR", { exact: true })).toHaveValue("2");
+  await expect(page.getByText("7 下、保留 2 下的建議重量")).toBeVisible();
+  await expect(page.getByText("230kg", { exact: true })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+
+  // 再切回區間：「到」重新等於「從」
+  await page.getByRole("button", { name: "區間", exact: true }).click();
+  await expect(field("目標次數", "從")).toHaveValue("7");
+  await expect(field("目標次數", "到")).toHaveValue("7");
 });
 
 test("切換 kg／lb 會換算完成重量並改用該單位顯示結果", async ({ page }) => {

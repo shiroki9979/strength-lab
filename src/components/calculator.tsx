@@ -67,6 +67,8 @@ function parseRange(from: string, to: string, min: number, max: number) {
   };
 }
 
+type TargetMode = "single" | "range";
+
 export function Calculator() {
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("8");
@@ -75,6 +77,7 @@ export function Calculator() {
   const [targetRepsTo, setTargetRepsTo] = useState("8");
   const [targetRirFrom, setTargetRirFrom] = useState("2");
   const [targetRirTo, setTargetRirTo] = useState("2");
+  const [targetMode, setTargetMode] = useState<TargetMode>("single");
   const [rounding, setRounding] = useState("0");
   const [unit, setUnit] = useState<WeightUnit>("kg");
   // 上一次切換單位時的換算前後值，切回去時還原原本的輸入，來回切換不會因四捨五入而偏移
@@ -84,8 +87,20 @@ export function Calculator() {
   const w = parseNumber(weight, 0.1, maxWeight, false);
   const r = parseNumber(reps, 1, 50, true);
   const ri = parseNumber(rir, 0, 10, true);
-  const targetRepsInput = parseRange(targetRepsFrom, targetRepsTo, 1, 50);
-  const targetRirInput = parseRange(targetRirFrom, targetRirTo, 0, 10);
+  // 單一目標只看「從」，當成從＝到的區間來算
+  const isRangeMode = targetMode === "range";
+  const targetRepsInput = parseRange(
+    targetRepsFrom,
+    isRangeMode ? targetRepsTo : targetRepsFrom,
+    1,
+    50,
+  );
+  const targetRirInput = parseRange(
+    targetRirFrom,
+    isRangeMode ? targetRirTo : targetRirFrom,
+    0,
+    10,
+  );
   const tr = targetRepsInput.range;
   const tri = targetRirInput.range;
 
@@ -99,6 +114,15 @@ export function Calculator() {
     if (!ROUNDING_OPTIONS_BY_UNIT[next].some((option) => option.step === rounding)) {
       setRounding("0");
     }
+  }
+
+  // 切到區間時「到」從「從」開始，結果不會突然改變；切回單一只看「從」
+  function changeTargetMode(next: TargetMode) {
+    if (next === "range") {
+      setTargetRepsTo(targetRepsFrom);
+      setTargetRirTo(targetRirFrom);
+    }
+    setTargetMode(next);
   }
 
   const ready = w !== null && r !== null && ri !== null && tr !== null && tri !== null;
@@ -166,26 +190,67 @@ export function Calculator() {
           <CardTitle>下一組的目標</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <RangeField
-            label="目標次數"
-            from={targetRepsFrom}
-            to={targetRepsTo}
-            onFromChange={setTargetRepsFrom}
-            onToChange={setTargetRepsTo}
-            min={1}
-            fromInvalid={targetRepsInput.fromInvalid}
-            toInvalid={targetRepsInput.toInvalid}
-          />
-          <RangeField
-            label="目標 RIR"
-            from={targetRirFrom}
-            to={targetRirTo}
-            onFromChange={setTargetRirFrom}
-            onToChange={setTargetRirTo}
-            min={0}
-            fromInvalid={targetRirInput.fromInvalid}
-            toInvalid={targetRirInput.toInvalid}
-          />
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-base">模式</span>
+            <ToggleGroup
+              aria-label="目標模式"
+              variant="outline"
+              size="lg"
+              spacing={0}
+              value={[targetMode]}
+              onValueChange={(value) => value[0] && changeTargetMode(value[0] as TargetMode)}
+            >
+              <ToggleGroupItem value="single" className="w-14">
+                單一
+              </ToggleGroupItem>
+              <ToggleGroupItem value="range" className="w-14">
+                區間
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          {isRangeMode ? (
+            <>
+              <RangeField
+                label="目標次數"
+                from={targetRepsFrom}
+                to={targetRepsTo}
+                onFromChange={setTargetRepsFrom}
+                onToChange={setTargetRepsTo}
+                min={1}
+                fromInvalid={targetRepsInput.fromInvalid}
+                toInvalid={targetRepsInput.toInvalid}
+              />
+              <RangeField
+                label="目標 RIR"
+                from={targetRirFrom}
+                to={targetRirTo}
+                onFromChange={setTargetRirFrom}
+                onToChange={setTargetRirTo}
+                min={0}
+                fromInvalid={targetRirInput.fromInvalid}
+                toInvalid={targetRirInput.toInvalid}
+              />
+            </>
+          ) : (
+            <>
+              <NumberField
+                label="目標次數"
+                unit="下"
+                value={targetRepsFrom}
+                onChange={setTargetRepsFrom}
+                min={1}
+                invalid={targetRepsInput.fromInvalid}
+              />
+              <NumberField
+                label="目標 RIR"
+                unit="下"
+                value={targetRirFrom}
+                onChange={setTargetRirFrom}
+                min={0}
+                invalid={targetRirInput.fromInvalid}
+              />
+            </>
+          )}
         </CardContent>
       </Card>
 
