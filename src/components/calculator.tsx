@@ -13,17 +13,30 @@ import {
   RELIABLE_REPS_MAX,
   RELIABLE_RIR_MAX,
   brzyckiOneRepMax,
+  convertWeight,
   epleyOneRepMax,
-  epleyWeightFor,
   repsToFailure,
   roundToPlate,
+  targetRows,
+  type Range,
+  type WeightUnit,
 } from "@/lib/strength";
 
 const ROUNDING_OPTIONS = [
   { label: "不取整", step: "0" },
   { label: "1 kg", step: "1" },
+  { label: "1.25 kg", step: "1.25" },
   { label: "2.5 kg", step: "2.5" },
 ];
+
+const ROUNDING_OPTIONS_BY_UNIT: Record<WeightUnit, typeof ROUNDING_OPTIONS> = {
+  kg: ROUNDING_OPTIONS,
+  lb: [
+    { label: "不取整", step: "0" },
+    { label: "2.5 lb", step: "2.5" },
+    { label: "5 lb", step: "5" },
+  ],
+};
 
 function parseNumber(value: string, min: number, max: number, integer: boolean): number | null {
   if (value.trim() === "") return null;
@@ -33,24 +46,60 @@ function parseNumber(value: string, min: number, max: number, integer: boolean):
   return n;
 }
 
-function formatKg(value: number, step: number): string {
-  const shown = step === 0 ? value : roundToPlate(value, step);
-  return Number.isInteger(shown) ? String(shown) : shown.toFixed(1);
+function formatWeight(value: number, step: number): string {
+  if (step === 0) return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  // 取整後是 0.25 的倍數，浮點數能精確表示，直接轉字串就是 237、236.25、237.5
+  return String(roundToPlate(value, step));
+}
+
+function formatRange({ from, to }: Range): string {
+  return from === to ? String(from) : `${from}～${to}`;
+}
+
+function parseRange(from: string, to: string, min: number, max: number) {
+  const f = parseNumber(from, min, max, true);
+  const t = parseNumber(to, min, max, true);
+  const inverted = f !== null && t !== null && f > t;
+  return {
+    range: f === null || t === null || inverted ? null : { from: f, to: t },
+    fromInvalid: f === null || inverted,
+    toInvalid: t === null || inverted,
+  };
 }
 
 export function Calculator() {
   const [weight, setWeight] = useState("");
   const [reps, setReps] = useState("8");
   const [rir, setRir] = useState("2");
-  const [targetReps, setTargetReps] = useState("8");
-  const [targetRir, setTargetRir] = useState("2");
+  const [targetRepsFrom, setTargetRepsFrom] = useState("8");
+  const [targetRepsTo, setTargetRepsTo] = useState("8");
+  const [targetRirFrom, setTargetRirFrom] = useState("2");
+  const [targetRirTo, setTargetRirTo] = useState("2");
   const [rounding, setRounding] = useState("0");
+  const [unit, setUnit] = useState<WeightUnit>("kg");
+  // 上一次切換單位時的換算前後值，切回去時還原原本的輸入，來回切換不會因四捨五入而偏移
+  const [lastConversion, setLastConversion] = useState({ from: "", to: "" });
 
-  const w = parseNumber(weight, 0.1, 1000, false);
+  const maxWeight = unit === "kg" ? 1000 : convertWeight(1000, "kg", "lb");
+  const w = parseNumber(weight, 0.1, maxWeight, false);
   const r = parseNumber(reps, 1, 50, true);
   const ri = parseNumber(rir, 0, 10, true);
-  const tr = parseNumber(targetReps, 1, 50, true);
-  const tri = parseNumber(targetRir, 0, 10, true);
+  const targetRepsInput = parseRange(targetRepsFrom, targetRepsTo, 1, 50);
+  const targetRirInput = parseRange(targetRirFrom, targetRirTo, 0, 10);
+  const tr = targetRepsInput.range;
+  const tri = targetRirInput.range;
+
+  function changeUnit(next: WeightUnit) {
+    let converted = weight;
+    if (weight === lastConversion.to) converted = lastConversion.from;
+    else if (w !== null) converted = String(convertWeight(w, unit, next));
+    setLastConversion({ from: weight, to: converted });
+    setWeight(converted);
+    setUnit(next);
+    if (!ROUNDING_OPTIONS_BY_UNIT[next].some((option) => option.step === rounding)) {
+      setRounding("0");
+    }
+  }
 
   const ready = w !== null && r !== null && ri !== null && tr !== null && tri !== null;
 
@@ -66,9 +115,27 @@ export function Calculator() {
           <CardTitle>這次的訓練</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-base">單位</span>
+            <ToggleGroup
+              aria-label="重量單位"
+              variant="outline"
+              size="lg"
+              spacing={0}
+              value={[unit]}
+              onValueChange={(value) => value[0] && changeUnit(value[0] as WeightUnit)}
+            >
+              <ToggleGroupItem value="kg" className="w-14">
+                kg
+              </ToggleGroupItem>
+              <ToggleGroupItem value="lb" className="w-14">
+                lb
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
           <NumberField
             label="完成重量"
-            unit="kg"
+            unit={unit}
             value={weight}
             onChange={setWeight}
             placeholder="例如 60"
@@ -99,21 +166,25 @@ export function Calculator() {
           <CardTitle>下一組的目標</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <NumberField
+          <RangeField
             label="目標次數"
-            unit="下"
-            value={targetReps}
-            onChange={setTargetReps}
+            from={targetRepsFrom}
+            to={targetRepsTo}
+            onFromChange={setTargetRepsFrom}
+            onToChange={setTargetRepsTo}
             min={1}
-            invalid={tr === null}
+            fromInvalid={targetRepsInput.fromInvalid}
+            toInvalid={targetRepsInput.toInvalid}
           />
-          <NumberField
+          <RangeField
             label="目標 RIR"
-            unit="下"
-            value={targetRir}
-            onChange={setTargetRir}
+            from={targetRirFrom}
+            to={targetRirTo}
+            onFromChange={setTargetRirFrom}
+            onToChange={setTargetRirTo}
             min={0}
-            invalid={tri === null}
+            fromInvalid={targetRirInput.fromInvalid}
+            toInvalid={targetRirInput.toInvalid}
           />
         </CardContent>
       </Card>
@@ -125,6 +196,7 @@ export function Calculator() {
           rir={ri}
           targetReps={tr}
           targetRir={tri}
+          unit={unit}
           rounding={rounding}
           onRoundingChange={setRounding}
         />
@@ -146,18 +218,23 @@ function Result(props: {
   weight: number;
   reps: number;
   rir: number;
-  targetReps: number;
-  targetRir: number;
+  targetReps: Range;
+  targetRir: Range;
+  unit: WeightUnit;
   rounding: string;
   onRoundingChange: (step: string) => void;
 }) {
-  const { weight, reps, rir, targetReps, targetRir, rounding, onRoundingChange } = props;
+  const { weight, reps, rir, targetReps, targetRir, unit, rounding, onRoundingChange } = props;
   const step = Number(rounding);
 
   const doneRtf = repsToFailure(reps, rir);
-  const targetRtf = repsToFailure(targetReps, targetRir);
   const oneRepMax = epleyOneRepMax(weight, doneRtf);
-  const target = epleyWeightFor(oneRepMax, targetRtf);
+  const rows = targetRows(oneRepMax, targetReps, targetRir);
+  const lightest = rows[0];
+  const heaviest = rows[rows.length - 1];
+  const isRange = rows.length > 1;
+  const showWeight = (format: (value: number) => string) =>
+    isRange ? `${format(lightest.weight)}～${format(heaviest.weight)}` : format(lightest.weight);
   const brzycki = doneRtf <= BRZYCKI_REPS_MAX ? brzyckiOneRepMax(weight, doneRtf) : null;
 
   const warnings: string[] = [];
@@ -166,12 +243,12 @@ function Result(props: {
       `這組的力竭總次數是 ${doneRtf} 下，超過 ${RELIABLE_REPS_MAX} 下後公式誤差會變大。用較重、次數較少的組來推算會更準。`,
     );
   }
-  if (targetRtf > RELIABLE_REPS_MAX) {
+  if (lightest.rm > RELIABLE_REPS_MAX) {
     warnings.push(
-      `目標是高次數（${targetRtf}RM），疲勞的影響變大，實際可能做不到這個重量。建議從稍輕的重量開始，再視狀況調整。`,
+      `目標是高次數（${lightest.rm}RM），疲勞的影響變大，實際可能做不到這個重量。建議從稍輕的重量開始，再視狀況調整。`,
     );
   }
-  if (rir > RELIABLE_RIR_MAX || targetRir > RELIABLE_RIR_MAX) {
+  if (rir > RELIABLE_RIR_MAX || targetRir.to > RELIABLE_RIR_MAX) {
     warnings.push(
       `RIR 超過 ${RELIABLE_RIR_MAX} 時主觀判斷的誤差較大，建議用 RIR 0～${RELIABLE_RIR_MAX} 的組來推算。`,
     );
@@ -182,14 +259,18 @@ function Result(props: {
       <CardContent className="flex flex-col gap-4">
         <div>
           <p className="text-sm opacity-70">
-            {targetReps} 下、保留 {targetRir} 下的建議重量
+            {formatRange(targetReps)} 下、保留 {formatRange(targetRir)} 下的建議重量
           </p>
-          <p className="mt-1 text-5xl font-bold tracking-tight tabular-nums">
-            {formatKg(target, step)}
-            <span className="ml-1 text-2xl font-semibold">kg</span>
+          <p
+            className={`mt-1 font-bold tracking-tight tabular-nums ${isRange ? "text-4xl" : "text-5xl"}`}
+          >
+            {showWeight((value) => formatWeight(value, step))}
+            <span className="ml-1 text-2xl font-semibold">{unit}</span>
           </p>
           {step !== 0 && (
-            <p className="mt-1 text-sm tabular-nums opacity-70">計算值 {target.toFixed(1)} kg</p>
+            <p className="mt-1 text-sm tabular-nums opacity-70">
+              計算值 {showWeight((value) => value.toFixed(1))} {unit}
+            </p>
           )}
         </div>
 
@@ -198,7 +279,7 @@ function Result(props: {
           value={[rounding]}
           onValueChange={(value) => value[0] && onRoundingChange(value[0])}
         >
-          {ROUNDING_OPTIONS.map((option) => (
+          {ROUNDING_OPTIONS_BY_UNIT[unit].map((option) => (
             <ToggleGroupItem
               key={option.step}
               value={option.step}
@@ -211,15 +292,66 @@ function Result(props: {
 
         <dl className="flex flex-col gap-2 border-t border-primary-foreground/15 pt-4 tabular-nums">
           <Row label="這次" value={`${reps} 下 + RIR ${rir} = ${doneRtf}RM`} />
-          <Row label="估算 1RM（Epley）" value={`${oneRepMax.toFixed(1)} kg`} />
+          <Row label="估算 1RM（Epley）" value={`${oneRepMax.toFixed(1)} ${unit}`} />
           <Row
             label="Brzycki 參考"
             value={
-              brzycki === null ? `超過 ${BRZYCKI_REPS_MAX} 下不適用` : `${brzycki.toFixed(1)} kg`
+              brzycki === null
+                ? `超過 ${BRZYCKI_REPS_MAX} 下不適用`
+                : `${brzycki.toFixed(1)} ${unit}`
             }
           />
-          <Row label="目標" value={`${targetReps} 下 + RIR ${targetRir} = ${targetRtf}RM`} />
+          {!isRange && (
+            <Row
+              label="目標"
+              value={`${targetReps.from} 下 + RIR ${targetRir.from} = ${lightest.rm}RM`}
+            />
+          )}
         </dl>
+
+        {isRange && (
+          <table className="w-full border-t border-primary-foreground/15 tabular-nums">
+            <thead className="text-left text-xs whitespace-nowrap opacity-70">
+              <tr>
+                <th className="pt-3 pb-1 font-normal">組合</th>
+                <th className="px-2 pt-3 pb-1 text-right font-normal">等效</th>
+                {step !== 0 && <th className="pt-3 pb-1 text-right font-normal">計算值</th>}
+                <th className="pt-3 pb-1 pl-2 text-right font-normal">建議重量</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ rm, combos, weight }) => {
+                // 同 RM 的其他組合放在括號裡；每個組合不斷行，只在組合之間換行
+                const labels = combos.map(({ reps, rir }, i) => {
+                  const text = `${reps} 下 / RIR ${rir}`;
+                  if (i === 0) return text;
+                  return `${i === 1 ? "（或 " : ""}${text}${i === combos.length - 1 ? "）" : "、"}`;
+                });
+                return (
+                  <tr key={rm} className="border-t border-primary-foreground/15">
+                    <td className="py-1.5">
+                      {labels.map((label, i) => (
+                        <span
+                          key={label}
+                          className={`whitespace-nowrap ${i > 0 ? "opacity-70" : ""}`}
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </td>
+                    <td className="px-2 py-1.5 text-right">{rm}RM</td>
+                    {step !== 0 && (
+                      <td className="py-1.5 text-right opacity-70">{weight.toFixed(1)}</td>
+                    )}
+                    <td className="py-1.5 pl-2 text-right font-semibold">
+                      {formatWeight(weight, step)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
 
         {warnings.map((text) => (
           <Alert key={text} className="border-amber-300 bg-amber-50 text-amber-900">
@@ -237,6 +369,46 @@ function Row({ label, value }: { label: string; value: string }) {
     <div className="flex justify-between gap-4">
       <dt className="opacity-70">{label}</dt>
       <dd className="text-right font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function RangeField(props: {
+  label: string;
+  from: string;
+  to: string;
+  onFromChange: (value: string) => void;
+  onToChange: (value: string) => void;
+  min: number;
+  fromInvalid: boolean;
+  toInvalid: boolean;
+}) {
+  const { label, from, to, onFromChange, onToChange, min, fromInvalid, toInvalid } = props;
+  const id = useId();
+
+  return (
+    <div role="group" aria-labelledby={id} className="flex justify-between gap-3">
+      <span id={id} className="pt-2.5 text-base">
+        {label}
+      </span>
+      <div className="flex flex-col gap-2">
+        <NumberField
+          label="從"
+          unit="下"
+          value={from}
+          onChange={onFromChange}
+          min={min}
+          invalid={fromInvalid}
+        />
+        <NumberField
+          label="到"
+          unit="下"
+          value={to}
+          onChange={onToChange}
+          min={min}
+          invalid={toInvalid}
+        />
+      </div>
     </div>
   );
 }

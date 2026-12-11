@@ -1,5 +1,5 @@
 /**
- * 重量訓練換算公式。所有重量單位皆為公斤。
+ * 重量訓練換算公式。Epley 與 Brzycki 是比例公式，重量用公斤或磅都適用。
  *
  * 流程：實際完成次數 + RIR = 力竭總次數（等效 RM）
  *      → Epley 推算 1RM
@@ -47,4 +47,42 @@ export function brzyckiOneRepMax(weight: number, repsToFailure: number): number 
 /** 四捨五入到最接近的槓片進位（預設 2.5 公斤） */
 export function roundToPlate(weight: number, step: number = PLATE_STEP_KG): number {
   return Math.round(weight / step) * step;
+}
+
+export interface Range {
+  from: number;
+  to: number;
+}
+
+/** 等效 RM 相同的目標組合共用一列：力竭總次數、組合（次數多的在前）與建議重量 */
+export interface TargetRow {
+  rm: number;
+  combos: { reps: number; rir: number }[];
+  weight: number;
+}
+
+/** 目標次數與目標 RIR 的區間內所有組合，依等效 RM 分組，由輕（RM 大）到重排列 */
+export function targetRows(oneRepMax: number, reps: Range, rir: Range): TargetRow[] {
+  const rows = new Map<number, TargetRow>();
+  for (let r = reps.to; r >= reps.from; r--) {
+    for (let ri = rir.to; ri >= rir.from; ri--) {
+      const rm = repsToFailure(r, ri);
+      const row = rows.get(rm) ?? { rm, combos: [], weight: epleyWeightFor(oneRepMax, rm) };
+      row.combos.push({ reps: r, rir: ri });
+      rows.set(rm, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.rm - a.rm);
+}
+
+export type WeightUnit = "kg" | "lb";
+
+/** 1 磅 = 0.45359237 公斤（國際定義） */
+const KG_PER_LB = 0.45359237;
+
+/** 公斤與磅互換，取到小數 1 位（例如 100 kg → 220.5 lb） */
+export function convertWeight(weight: number, from: WeightUnit, to: WeightUnit): number {
+  if (from === to) return weight;
+  const converted = to === "lb" ? weight / KG_PER_LB : weight * KG_PER_LB;
+  return Math.round(converted * 10) / 10;
 }
