@@ -16,7 +16,7 @@ import {
   convertWeight,
   epleyOneRepMax,
   repsToFailure,
-  roundToPlate,
+  roundToStep,
   targetRows,
   type Range,
   type WeightUnit,
@@ -69,7 +69,7 @@ function parseNumber(value: string, min: number, max: number, integer: boolean):
 function formatWeight(value: number, step: number): string {
   if (step === 0) return Number.isInteger(value) ? String(value) : value.toFixed(1);
   // 取整後是 0.25 的倍數，浮點數能精確表示，直接轉字串就是 237、236.25、237.5
-  return String(roundToPlate(value, step));
+  return String(roundToStep(value, step));
 }
 
 function formatRange({ from, to }: Range): string {
@@ -222,7 +222,7 @@ export function Calculator() {
       )}
 
       <footer className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        結果為公式估算值，實際重量請依當天狀況調整。公式：Epley（1RM = 重量 × (1 + 次數 /
+        結果為公式估算值，實際重量請依當天狀況調整。公式：Epley（1RM = 完成重量 × (1 + 力竭總次數 /
         30)），搭配 RIR 有效次數疊加（完成次數 + RIR = 力竭總次數）；Brzycki 僅作 10 下以內的參考。
       </footer>
     </main>
@@ -380,7 +380,7 @@ function Result(props: {
             <thead className="text-left text-xs whitespace-nowrap opacity-70">
               <tr>
                 <th className="pt-3 pb-1 font-normal">組合</th>
-                <th className="px-2 pt-3 pb-1 text-right font-normal">等效</th>
+                <th className="px-2 pt-3 pb-1 text-right font-normal">RM</th>
                 {step !== 0 && <th className="pt-3 pb-1 text-right font-normal">計算值</th>}
                 <th className="pt-3 pb-1 pl-2 text-right font-normal">建議重量</th>
               </tr>

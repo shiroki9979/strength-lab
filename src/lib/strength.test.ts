@@ -5,7 +5,7 @@ import {
   epleyOneRepMax,
   epleyWeightFor,
   repsToFailure,
-  roundToPlate,
+  roundToStep,
   targetRows,
 } from "./strength";
 
@@ -52,8 +52,8 @@ describe("教練範例：200 公斤做 12 下、RIR 3", () => {
     (reps, rir, raw, rounded, rounded125) => {
       const weight = epleyWeightFor(oneRepMax, repsToFailure(reps, rir));
       expect(weight).toBeCloseTo(raw, 1);
-      expect(roundToPlate(weight)).toBe(rounded);
-      expect(roundToPlate(weight, 1.25)).toBe(rounded125);
+      expect(roundToStep(weight)).toBe(rounded);
+      expect(roundToStep(weight, 1.25)).toBe(rounded125);
     },
   );
 });
@@ -65,7 +65,7 @@ describe("目標區間：200 公斤做 12 下、RIR 3，目標 6～8 下、RIR 2
     { from: 2, to: 3 },
   );
 
-  it("依等效 RM 分組，由輕到重，同 RM 的組合次數多的在前", () => {
+  it("依力竭總次數分組，由輕到重，同 RM 的組合次數多的在前", () => {
     expect(rows.map(({ rm, combos }) => ({ rm, combos }))).toEqual([
       { rm: 11, combos: [{ reps: 8, rir: 3 }] },
       {
@@ -88,7 +88,7 @@ describe("目標區間：200 公斤做 12 下、RIR 3，目標 6～8 下、RIR 2
 
   it("每列的重量與 2.5 公斤取整", () => {
     expect(rows.map((row) => row.weight.toFixed(1))).toEqual(["219.5", "225.0", "230.8", "236.8"]);
-    expect(rows.map((row) => roundToPlate(row.weight))).toEqual([220, 225, 230, 237.5]);
+    expect(rows.map((row) => roundToStep(row.weight))).toEqual([220, 225, 230, 237.5]);
   });
 });
 
@@ -109,12 +109,12 @@ describe("邊界情況", () => {
   });
 
   it("取整到 2.5 公斤", () => {
-    expect(roundToPlate(101.2)).toBe(100);
-    expect(roundToPlate(101.3)).toBe(102.5);
+    expect(roundToStep(101.2)).toBe(100);
+    expect(roundToStep(101.3)).toBe(102.5);
   });
 
   it("取整到 1.25 公斤，剛好在中間時往上", () => {
-    expect(roundToPlate(100.625, 1.25)).toBe(101.25);
+    expect(roundToStep(100.625, 1.25)).toBe(101.25);
   });
 });
 
