@@ -12,8 +12,8 @@ export const PLATE_STEP_KG = 2.5;
 /** RIR 超過這個值，主觀判斷誤差明顯變大 */
 export const RELIABLE_RIR_MAX = 3;
 
-/** 力竭總次數超過這個值，線性公式誤差明顯變大 */
-export const RELIABLE_REPS_MAX = 12;
+/** 力竭總次數超過這個值，公式誤差明顯變大（見 docs/research/1rm-rir-accuracy.md） */
+export const RELIABLE_REPS_MAX = 10;
 
 /** Brzycki 公式建議只用在 10 下以內 */
 export const BRZYCKI_REPS_MAX = 10;

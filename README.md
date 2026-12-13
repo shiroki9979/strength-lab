@@ -16,7 +16,7 @@ Strength training load calculator using Epley 1RM and RIR-based estimation. Buil
 
 「下一組的目標」預設是單一目標，目標次數與目標 RIR 各填一個數字。切到「區間」模式後可以填區間（例如 6～8 下、RIR 2～3），會顯示建議重量區間，並列出每種組合依力竭總次數分組的對照表。切換模式時已填的數字會保留：切到區間時「到」預設等於「從」，切回單一時沿用「從」。
 
-另外顯示 Brzycki 公式（1RM = 完成重量 × 36 / (37 − 力竭總次數)）作為 10 下以內的參考值，並在力竭總次數超過 12 下（12RM）或 RIR 超過 3 時提示誤差較大。結果可選擇不取整、取整到 1 kg、1.25 kg 或 2.5 kg。
+另外顯示 Brzycki 公式（1RM = 完成重量 × 36 / (37 − 力竭總次數)）作為 10 下以內的參考值，並在力竭總次數超過 10 下（10RM）或 RIR 超過 3 時提示誤差較大（依據見 [`docs/research/1rm-rir-accuracy.md`](docs/research/1rm-rir-accuracy.md)）。結果可選擇不取整、取整到 1 kg、1.25 kg 或 2.5 kg。
 
 重量單位可切換 kg／lb，切換時會把輸入的完成重量直接換算成另一個單位（1 lb = 0.45359237 kg），lb 可取整到 2.5 lb 或 5 lb。
 
